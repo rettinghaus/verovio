@@ -128,7 +128,7 @@ jobs:
           # Use the same runner with each toolkit so both builds test the same fixtures.
           ${{ github.workspace }}/.venv-dev/bin/python ${{ github.workspace }}/${{ env.PR_DIR }}/doc/test-suite.py ${{ github.workspace }}/${{ env.TEST_SUITE_DIR }}/ ${{ github.workspace }}/${{ env.TEMP_DIR }}/${{ env.DEV_DIR }}/
           ${{ github.workspace }}/.venv-dev/bin/python ${{ github.workspace }}/${{ env.PR_DIR }}/doc/test-suite.py ${{ github.workspace }}/${{ env.MUSICXML_DIR }}/ ${{ github.workspace }}/${{ env.TEMP_DIR }}/${{ env.DEV_DIR }}/
-          ${{ github.workspace }}/.venv-dev/bin/python ${{ github.workspace }}/${{ env.PR_DIR }}/doc/test-suite.py ${{ github.workspace }}/${{ env.GABC_DIR }}/gabc-gabc/ ${{ github.workspace }}/${{ env.TEMP_DIR }}/${{ env.DEV_DIR }}/
+          ${{ github.workspace }}/.venv-dev/bin/python ${{ github.workspace }}/${{ env.PR_DIR }}/doc/test-suite.py ${{ github.workspace }}/${{ env.GABC_DIR }}/tests/ ${{ github.workspace }}/${{ env.TEMP_DIR }}/${{ env.DEV_DIR }}/
 
       - name: Build Python toolkit and run the tests for the PR
         working-directory: ${{ github.workspace }}/${{ env.PR_DIR }}
@@ -137,7 +137,7 @@ jobs:
           ${{ github.workspace }}/.venv-pr/bin/python -m pip install dist/*.whl
           ${{ github.workspace }}/.venv-pr/bin/python doc/test-suite.py ${{ github.workspace }}/${{ env.TEST_SUITE_DIR }}/ ${{ github.workspace }}/${{ env.TEMP_DIR }}/${{ env.PR_DIR }}/
           ${{ github.workspace }}/.venv-pr/bin/python doc/test-suite.py ${{ github.workspace }}/${{ env.MUSICXML_DIR }}/ ${{ github.workspace }}/${{ env.TEMP_DIR }}/${{ env.PR_DIR }}/
-          ${{ github.workspace }}/.venv-pr/bin/python doc/test-suite.py ${{ github.workspace }}/${{ env.GABC_DIR }}/gabc-gabc/ ${{ github.workspace }}/${{ env.TEMP_DIR }}/${{ env.PR_DIR }}/
+          ${{ github.workspace }}/.venv-pr/bin/python doc/test-suite.py ${{ github.workspace }}/${{ env.GABC_DIR }}/tests/ ${{ github.workspace }}/${{ env.TEMP_DIR }}/${{ env.PR_DIR }}/
 
       - name: Compare the tests
         working-directory: ${{ github.workspace }}/${{ env.PR_DIR }}/doc

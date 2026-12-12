@@ -19,6 +19,7 @@ testSuiteRepo = 'rism-digital/verovio-test-suite'
 w3cMusicXmlRepo = 'w3c-cg/musicxmlTestSuite'
 # gabcRepo = 'owner/gabc-test-suite'  # Uncomment if using a separate GABC repo
 
+SOURCE_EXTENSIONS = ('.mei', '.musicxml', '.mxl', '.xml', '.gabc')
 
 def start_webpage():
     html = etree.Element('html')
@@ -117,11 +118,10 @@ if __name__ == "__main__":
 
         source_names = {}
         if suite_dir and (suite_dir / item1).is_dir():
-            source_names = {
-                source.stem: source.name
-                for source in sorted((suite_dir / item1).iterdir())
-                if source.is_file() and not source.name.startswith('.')
-            }
+            for ext in SOURCE_EXTENSIONS:
+                for source in sorted((suite_dir / item1).glob(f'*{ext}')):
+                    if not source.name.startswith('.'):
+                        source_names[source.stem] = source.name
 
         category_link = linkToTestSuiteCat + quote(item1)
         if item1.startswith('_') or repo != testSuiteRepo:
