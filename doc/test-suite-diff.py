@@ -17,6 +17,7 @@ linkToTestSuiteCat = 'https://www.verovio.org/test-suite.xhtml?cat='
 linkToTestInEditor = 'https://editor.verovio.org/?file='
 testSuiteRepo = 'rism-digital/verovio-test-suite'
 w3cMusicXmlRepo = 'w3c-cg/musicxmlTestSuite'
+# gabcRepo = 'owner/gabc-test-suite'  # Uncomment if using a separate GABC repo
 
 
 def start_webpage():
@@ -75,6 +76,7 @@ if __name__ == "__main__":
     parser.add_argument('output_dir', type=Path)
     parser.add_argument('--test-suite-dir', type=Path, help='Test suite checkout for links to the input files')
     parser.add_argument('--w3c-musicxml-dir', type=Path, help='W3C MusicXML test suite checkout for input links')
+    # parser.add_argument('--gabc-dir', type=Path, help='GABC test suite checkout for input links')
     parser.add_argument('-t', '--threshold', required=False, type=float,
                         default=0.001, help='Threshold for visual difference in percent')
     args = parser.parse_args()
@@ -106,15 +108,24 @@ if __name__ == "__main__":
         out_cat_dir = path_out / item1
         out_cat_dir.mkdir(parents=True, exist_ok=True)
 
-        repo, suite_dir = (w3cMusicXmlRepo, args.w3c_musicxml_dir) if item1 == 'xmlFiles' else (
-            testSuiteRepo, args.test_suite_dir)
+        if item1 == 'xmlFiles':
+            repo, suite_dir = w3cMusicXmlRepo, args.w3c_musicxml_dir
+        # elif item1 == 'gabcFiles':
+        #     repo, suite_dir = gabcRepo, args.gabc_dir
+        else:
+            repo, suite_dir = testSuiteRepo, args.test_suite_dir
+
         source_names = {}
         if suite_dir and (suite_dir / item1).is_dir():
-            source_names = {source.stem: source.name for source in sorted((suite_dir / item1).iterdir())
-                            if source.is_file() and not source.name.startswith('.')}
+            source_names = {
+                source.stem: source.name
+                for source in sorted((suite_dir / item1).iterdir())
+                if source.is_file() and not source.name.startswith('.')
+            }
+
         category_link = linkToTestSuiteCat + quote(item1)
-        if item1.startswith('_') or repo == w3cMusicXmlRepo:
-            category_link = f'https://github.com{repo}/tree/main/{quote(item1)}'
+        if item1.startswith('_') or repo != testSuiteRepo:
+            category_link = f'https://github.com/{repo}/tree/main/{quote(item1)}'
 
         divTab = etree.SubElement(divTabcontent, 'div', attrib={
                                   'id': item1, 'class': 'tab-pane', 'role': 'tabpanel'})
@@ -133,19 +144,20 @@ if __name__ == "__main__":
             if not svgFile1.is_file() or svgFile1.name.startswith('.') or svgFile1.suffix != '.svg':
                 continue
 
-            svgFile2 = path_in2 / item1 / svgFile1.name
+            item2 = svgFile1.name
+            svgFile2 = path_in2 / item1 / item2
             if not svgFile2.is_file():
-                parser.error(f'Missing baseline for {item1}/{svgFile1.name}. Regenerate the reference output with the current test suite.')
+                parser.error(f'Missing baseline for {item1}/{item2}. Regenerate the reference output with the current test suite.')
 
+            # filenames (input SVG and output PNG)
             name = svgFile1.stem
-            in1_cat_dir = svgFile1.parent
-            in2_cat_dir = svgFile2.parent
+            in2_cat_dir = path_in2 / item1
 
-            pngFile1 = in1_cat_dir / f'{name}.png'
+            pngFile1 = category / f'{name}.png'
             pngFile2 = in2_cat_dir / f'{name}.png'
-            jsonFile1 = in1_cat_dir / f'{name}.json'
+            jsonFile1 = category / f'{name}.json'
             jsonFile2 = in2_cat_dir / f'{name}.json'
-            midiFile1 = in1_cat_dir / f'{name}.mid'
+            midiFile1 = category / f'{name}.mid'
             midiFile2 = in2_cat_dir / f'{name}.mid'
 
             pngFileOut = out_cat_dir / f'{name}.png'
@@ -153,22 +165,24 @@ if __name__ == "__main__":
             pngFile2Out = out_cat_dir / f'{name}.before.png'
             print(f'Comparing {name}')
 
-            with jsonFile1.open('r') as f1, jsonFile2.open('r') as f2:
-                timeMap1 = json.load(f1)
-                timeMap2 = json.load(f2)
-            if jsondiff(timeMap1, timeMap2) != 1:
-                print(f'::warning title=changes in time map detected::{name} produced a different time map')
+            if jsonFile1.is_file() and jsonFile2.is_file():
+                with jsonFile1.open('r') as f1, jsonFile2.open('r') as f2:
+                    timeMap1 = json.load(f1)
+                    timeMap2 = json.load(f2)
+                if jsondiff(timeMap1, timeMap2) != 1:
+                    print(f'::warning title=changes in time map detected::{name} produced a different time map')
 
-            if not filecmp.cmp(midiFile1, midiFile2, shallow=False):
-                print(f'::warning title=changes in MIDI detected::{name} produced a different MIDI file')
-                csv1 = pm.midi_to_csv(str(midiFile1))
-                csv2 = pm.midi_to_csv(str(midiFile2))
-                diff = difflib.unified_diff(csv1, csv2, fromfile=str(midiFile1), tofile=str(midiFile2), n=0)
-                diff_str = ''.join(diff)
-                log_midi.append(f'****** {item1}:\n{diff_str}')
+            if midiFile1.is_file() and midiFile2.is_file():
+                if not filecmp.cmp(midiFile1, midiFile2, shallow=False):
+                    print(f'::warning title=changes in MIDI detected::{name} produced a different MIDI file')
+                    csv1 = pm.midi_to_csv(str(midiFile1))
+                    csv2 = pm.midi_to_csv(str(midiFile2))
+                    diff = difflib.unified_diff(csv1, csv2, fromfile=str(midiFile1), tofile=str(midiFile2), n=0)
+                    diff_str = ''.join(diff)
+                    log_midi.append(f'****** {item1}:\n{diff_str}')
 
             diffValue = pngdiff(str(pngFile1), str(pngFile2), delete_diff_file=True)
-            if (diffValue > (args.threshold / 100.0)):
+            if diffValue > (args.threshold / 100.0):
                 print(f'::warning title=changes in rendering detected::{name} produced a different rendering')
                 row = etree.SubElement(table, 'tr')
                 col = etree.SubElement(row, 'td')
@@ -176,7 +190,7 @@ if __name__ == "__main__":
                 p.text = f'{name} (diff:{diffValue}) - '
                 source_name = source_names.get(name)
                 if suite_dir is None and repo == testSuiteRepo and item1 not in (
-                    '_midi', '_musicxml'
+                    '_midi', '_musicxml', '_gabc'
                 ):
                     source_name = f'{name}.mei'
                 if source_name:
