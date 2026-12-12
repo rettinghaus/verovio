@@ -80,7 +80,7 @@ jobs:
           ref: ${{ env.GABC_TESTS_BRANCH }}
           path: ${{ env.GABC_DIR }}
           sparse-checkout: |
-            gabc-gabc
+            **/*.gabc
           sparse-checkout-cone-mode: false
 
       - name: Create directories and install packages
