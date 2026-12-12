@@ -17,7 +17,7 @@ linkToTestSuiteCat = 'https://www.verovio.org/test-suite.xhtml?cat='
 linkToTestInEditor = 'https://editor.verovio.org/?file='
 testSuiteRepo = 'rism-digital/verovio-test-suite'
 w3cMusicXmlRepo = 'w3c-cg/musicxmlTestSuite'
-# gabcRepo = 'owner/gabc-test-suite'  # Uncomment if using a separate GABC repo
+gregorioRepo = 'gregorio-project/gregorio-test'
 
 SOURCE_EXTENSIONS = ('.mei', '.musicxml', '.mxl', '.xml', '.gabc')
 
@@ -116,12 +116,16 @@ if __name__ == "__main__":
         else:
             repo, suite_dir = testSuiteRepo, args.test_suite_dir
 
-        source_names = {}
+        source_rel_paths = {}
         if suite_dir and (suite_dir / item1).is_dir():
+            cat_suite_dir = suite_dir / item1
             for ext in SOURCE_EXTENSIONS:
-                for source in sorted((suite_dir / item1).glob(f'*{ext}')):
-                    if not source.name.startswith('.'):
-                        source_names[source.stem] = source.name
+                for source in sorted(cat_suite_dir.rglob(f'*{ext}')):
+                    rel_source = source.relative_to(cat_suite_dir)
+                    if any(part.startswith('.') for part in rel_source.parts):
+                        continue
+                    rel_key = rel_source.with_suffix('').as_posix()
+                    source_rel_paths[rel_key] = rel_source.as_posix()
 
         category_link = linkToTestSuiteCat + quote(item1)
         if item1.startswith('_') or repo != testSuiteRepo:
