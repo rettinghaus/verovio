@@ -20,6 +20,10 @@ env:
   TEST_SUITE_REPO: rism-digital/verovio-test-suite
   TEST_SUITE_BRANCH: main
 
+  # gregorio-test (GABC)
+  GABC_TESTS_REPO: gregorio-project/gregorio-test
+  GABC_TESTS_BRANCH: master
+
   # musicxmlTestSuite
   MUSICXML_TESTS_REPO: w3c-cg/musicxmlTestSuite
   MUSICXML_TESTS_BRANCH: main
@@ -27,6 +31,7 @@ env:
   # directories
   TEST_SUITE_DIR: test-suite-dir
   MUSICXML_DIR: musicxml-dir
+  GABC_DIR: gabc-dir
   PR_DIR: pr-${{ github.event.pull_request.head.sha }}
   DEV_DIR: dev-dir
   TEMP_DIR: temp-dir
@@ -67,6 +72,16 @@ jobs:
           repository: ${{ env.MUSICXML_TESTS_REPO }}
           ref: ${{ env.MUSICXML_TESTS_BRANCH }}
           path: ${{ env.MUSICXML_DIR }}
+
+      - name: Checkout GABC_TESTS_BRANCH into GABC_DIR
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: ${{ env.GABC_TESTS_REPO }}
+          ref: ${{ env.GABC_TESTS_BRANCH }}
+          path: ${{ env.GABC_DIR }}
+          sparse-checkout: |
+            **/*.gabc
+          sparse-checkout-cone-mode: false
 
       - name: Create directories and install packages
         working-directory: ${{ github.workspace }}
@@ -113,6 +128,7 @@ jobs:
           # Use the same runner with each toolkit so both builds test the same fixtures.
           ${{ github.workspace }}/.venv-dev/bin/python ${{ github.workspace }}/${{ env.PR_DIR }}/doc/test-suite.py ${{ github.workspace }}/${{ env.TEST_SUITE_DIR }}/ ${{ github.workspace }}/${{ env.TEMP_DIR }}/${{ env.DEV_DIR }}/
           ${{ github.workspace }}/.venv-dev/bin/python ${{ github.workspace }}/${{ env.PR_DIR }}/doc/test-suite.py ${{ github.workspace }}/${{ env.MUSICXML_DIR }}/ ${{ github.workspace }}/${{ env.TEMP_DIR }}/${{ env.DEV_DIR }}/
+          ${{ github.workspace }}/.venv-dev/bin/python ${{ github.workspace }}/${{ env.PR_DIR }}/doc/test-suite.py ${{ github.workspace }}/${{ env.GABC_DIR }}/tests/ ${{ github.workspace }}/${{ env.TEMP_DIR }}/${{ env.DEV_DIR }}/
 
       - name: Build Python toolkit and run the tests for the PR
         working-directory: ${{ github.workspace }}/${{ env.PR_DIR }}
@@ -121,6 +137,7 @@ jobs:
           ${{ github.workspace }}/.venv-pr/bin/python -m pip install dist/*.whl
           ${{ github.workspace }}/.venv-pr/bin/python doc/test-suite.py ${{ github.workspace }}/${{ env.TEST_SUITE_DIR }}/ ${{ github.workspace }}/${{ env.TEMP_DIR }}/${{ env.PR_DIR }}/
           ${{ github.workspace }}/.venv-pr/bin/python doc/test-suite.py ${{ github.workspace }}/${{ env.MUSICXML_DIR }}/ ${{ github.workspace }}/${{ env.TEMP_DIR }}/${{ env.PR_DIR }}/
+          ${{ github.workspace }}/.venv-pr/bin/python doc/test-suite.py ${{ github.workspace }}/${{ env.GABC_DIR }}/tests/ ${{ github.workspace }}/${{ env.TEMP_DIR }}/${{ env.PR_DIR }}/
 
       - name: Compare the tests
         working-directory: ${{ github.workspace }}/${{ env.PR_DIR }}/doc
